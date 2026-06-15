@@ -1,0 +1,105 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.1.0'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+configurations {
+	jaxb
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-h2console'
+	implementation 'org.springframework.boot:spring-boot-starter-freemarker'
+	implementation 'org.springframework.boot:spring-boot-starter-restclient'
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'org.springframework.boot:spring-boot-starter-webservices'
+
+	// Spring Data JPA
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+
+	// SOAP
+	implementation 'wsdl4j:wsdl4j:1.6.3'
+
+	// JAXB runtime
+	implementation 'jakarta.xml.bind:jakarta.xml.bind-api:4.0.2'
+	implementation 'com.sun.xml.bind:jaxb-impl:4.0.5'
+
+	// JAXB code generation tool (used only during build)
+	jaxb 'com.sun.xml.bind:jaxb-xjc:4.0.5'
+	jaxb 'com.sun.xml.bind:jaxb-impl:4.0.5'
+	jaxb 'jakarta.xml.bind:jakarta.xml.bind-api:4.0.2'
+	jaxb 'jakarta.activation:jakarta.activation-api:2.1.3'
+
+	// MapStruct
+	implementation 'org.mapstruct:mapstruct:1.5.5.Final'
+
+	// Lombok MUST come before MapStruct
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
+	annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
+
+	runtimeOnly 'com.h2database:h2'
+
+	testImplementation 'org.springframework.boot:spring-boot-starter-freemarker-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-restclient-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webservices-test'
+
+	testCompileOnly 'org.projectlombok:lombok'
+	testAnnotationProcessor 'org.projectlombok:lombok'
+	testAnnotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
+
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Task to generate Java classes from users.xsd
+task genJaxb {
+	def jaxbTargetDir = file("src/generated/java")
+	def xsdFile = file("src/main/resources/users.xsd")
+
+	inputs.file xsdFile
+	outputs.dir jaxbTargetDir
+
+	doLast {
+		jaxbTargetDir.mkdirs()
+		ant.taskdef(
+				name: 'xjc',
+				classname: 'com.sun.tools.xjc.XJCTask',
+				classpath: configurations.jaxb.asPath
+		)
+		ant.xjc(
+				destdir: jaxbTargetDir,
+				package: 'com.example.task02.generated',
+				schema: xsdFile
+		)
+	}
+}
+
+// Include generated sources in compilation
+sourceSets {
+	main {
+		java {
+			srcDir 'src/generated/java'
+		}
+	}
+}
+
+compileJava.dependsOn genJaxb
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
